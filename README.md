@@ -1,18 +1,18 @@
 # Musewear — Your Wardrobe, Your Muse
 
-> **A Minimalist, Elegant Digital Wardrobe Web Application**  
-> University Project • Milestone 1 (Week 2 Progress)
+> **A Minimalist, Elegant Digital Wardrobe & Styling Studio**  
+> University Web Application Project • Final Submission (Week 2 & Week 3)
 
 ---
 
-## ✦ Overview
+## ✦ Project Overview
 
 **Musewear** is a minimalist, feminine, and modern digital wardrobe curation web application designed to help users catalog, organize, and mindfully style their personal clothing collection. Emphasizing a luxury fashion editorial aesthetic, Musewear combines warm organic tones, serene typography, and intuitive functionality with offline-first client-side data persistence.
 
-### Key Details:
+### Key Brand Details:
 - **Application Name**: Musewear
 - **Tagline**: *Your Wardrobe, Your Muse.*
-- **Design Philosophy**: Minimalist, elegant, feminine, and modern editorial styling.
+- **Design Philosophy**: Minimalist, elegant, feminine, and modern editorial styling inspired by publications like *Cereal*, *Kinfolk*, and *Vogue*.
 - **Color Palette**:
   - **Warm Cream**: `#FAF8F5` (Base canvas and subtle highlights)
   - **Soft Beige**: `#E9DED2` (Borders, pill badges, and elevated surfaces)
@@ -21,87 +21,113 @@
 
 ---
 
-## ✦ Milestone 1 Features (Week 2 Deliverable)
+## ✦ Milestone Features Breakdown
 
-### 1. Dashboard
-- **Welcome Editorial Header**: Inspiring greeting, project identity, and quick call-to-actions.
-- **Wardrobe Insights Stats Cards**:
-  - Total clothing items counter with capsule collection status.
-  - Categories represented count across tops, bottoms, outerwear, dresses, and more.
-  - Top category indicator with real-time piece breakdown.
-  - Occasion versatility metric (Casual, Work, Evening, Vacation).
-- **Recently Added Pieces**: Visual preview of the latest 4 additions with instant detail inspection.
-- **Browse By Category**: Direct shortcut cards with item counts that jump straight to filtered closet views.
-- **Quick Action**: Prominent "Add Clothing Item" button for cataloging.
+### Week 2 Milestone (Foundations & Wardrobe Catalog)
 
-### 2. My Wardrobe
-- **Responsive Clothing Grid & List Views**:
-  - Full editorial card view with photo/illustration, title, color swatch, category badge, occasion tag, and season indicator.
-  - Compact list view for fast scanning on desktop and mobile.
-- **Dynamic Search & Filtering**:
-  - **Search**: Real-time keyword filter matching clothing names, fabrics, brands, and notes.
-  - **Category Filter**: Filter by Tops, Bottoms, Dresses, Outerwear, Knitwear, Shoes, Bags, and Accessories.
-  - **Color Filter**: Filter by curated palette swatches (Warm Cream, Soft Beige, Sage Green, Dark Brown, etc.).
-  - **Occasion Filter**: Filter by Casual, Work, Evening, Formal, Weekend, or Vacation.
-  - **Sorting**: Sort by Newest Added, Oldest, Name (A–Z), or Name (Z–A).
-- **Item Detail Inspection Modal**:
-  - High-resolution garment photo preview.
-  - Detailed metadata (Category, Color, Occasion, Season, Brand, Fabric/Care, Date Added).
-  - Personal styling notes and pairing ideas.
-  - Quick access to Edit and Delete actions.
-- **Graceful Empty States**: Helpful instructions, clear reset filters button, and starter prompts.
+1. **Dashboard Overview**:
+   - Welcome editorial header with personal styling philosophy quote.
+   - Real-time wardrobe statistics (Total pieces, categories count, top category, occasion versatility).
+   - Recently added pieces carousel/grid with instant detail inspection.
+   - Category browse cards with item counters that navigate directly to filtered views.
+   - Quick action to add new garments.
 
-### 3. Add & Edit Clothing Piece
-- **Image Upload & Fallback Generation**:
-  - File picker and drag-and-drop support with client-side image compression.
-  - **6 Quick Preset Templates**: 1-click presets with bespoke vector illustrations for instant testing.
-  - **Intelligent Fallback**: Automatic SVG fashion silhouette generation if no custom photo is supplied.
-- **Form Fields & Validation**:
-  - Piece Name (with required field validation and minimum character checks).
-  - Category (dropdown selection).
-  - Color Swatch Selector + custom color picker and hex input.
-  - Occasion (Casual, Work, Evening, Formal, Weekend, Vacation).
-  - Season (All Seasons, Spring, Summer, Autumn, Winter).
-  - Brand / Designer & Fabric/Care guidelines (optional).
-  - Styling Notes & Thoughts (optional).
-- **Edit & Update Flow**: Pre-populates all existing data and updates records in storage.
-- **Delete with Confirmation Dialog**: Modal safeguards to confirm deletion before removing items.
+2. **My Wardrobe**:
+   - Responsive clothing grid with card photos/illustrations, piece name, category badge, color dot, occasion tag, and season indicator.
+   - View mode toggle between visual editorial cards and compact list view.
+   - Real-time search across garment names, fabrics, brands, and styling notes.
+   - Category filter pills (Tops, Bottoms, Dresses, Outerwear, Knitwear, Shoes, Bags, Accessories).
+   - Color swatch filter (Warm Cream, Soft Beige, Sage Green, Dark Brown, White, Black, Caramel, Dusty Rose, etc.).
+   - Occasion filter (Casual, Work, Evening, Formal, Weekend, Vacation) and sorting options (Newest, Oldest, A–Z, Z–A).
+   - Item detail modal with high-resolution image, fabrication, care notes, and timestamps.
+   - Graceful empty states with reset filters and starter guidance.
+
+3. **Add & Edit Clothing Piece**:
+   - Drag-and-drop or file upload with automatic client-side image compression.
+   - Six 1-click quick presets with vector illustrations for rapid testing.
+   - Form fields: Name, Category, Color Swatch + custom hex color picker, Occasion, Season, Brand, Material, and Notes.
+   - Inline form validation and required field feedback.
+   - Edit mode with pre-populated data.
+   - Deletion with confirmation dialog modal displaying item preview before confirming.
 
 ---
 
-## ✦ Data Persistence & Architecture
+### Week 3 Milestone (Styling Studio, Calendar & Intelligence)
 
-### Offline-First IndexedDB
-- All clothing items and uploaded images (compressed base64 data URLs) are stored in browser **IndexedDB** (`musewear_db`, object stores: `clothes` and `settings`).
-- **Data Persistence**: Changes persist across page refreshes, tab closures, and browser restarts.
-- **Single-Seed Protection**: An initialization flag (`musewear_has_seeded`) ensures the 10 starter items are only loaded on the very first launch. **Deleted items will never reappear upon refreshing**.
-- **Sample Reset**: A dedicated "Reset to Sample Collection" button is available in the sidebar if the user intentionally wants to restore the starter items.
-- **Graceful Fallback**: Transparently falls back to `localStorage` in case browser privacy settings restrict IndexedDB access.
+1. **Outfit Creator (Styling Studio)**:
+   - **Interactive Mannequin & Canvas**:
+     - Visual arrangement of selected pieces (Outerwear, Top, Bottom, Dress, Shoes, Bag, Accessory).
+     - Flexible silhouette mode toggle: **Separates** (Top + Bottom) vs. **One-Piece Dress**.
+     - Each slot provides live visual preview, remove piece action, and active slot highlight.
+   - **Integrated Closet Drawer**:
+     - Automatically filters your real wardrobe pieces for the active slot category.
+     - Search bar and category quick switch pills.
+     - 1-click piece selection that instantly updates the styling canvas.
+   - **Outfit Metadata & Lookbook Management**:
+     - Outfit naming, occasion tagging, season selection, and custom styling notes.
+     - Favorite toggle to mark signature looks.
+     - Saves directly to IndexedDB.
+   - **Saved Outfits Gallery**:
+     - Grid of styled lookbooks with piece collages, piece count badges, and favorite indicators.
+     - Search by outfit name or notes, filter by favorites, and filter by occasion.
+     - Inspect full outfit breakdown in a modal, with clickable links back to individual garment details.
+     - Edit mode (loads existing outfit back into the studio for modifications).
+     - Delete outfit with confirmation dialog (and automatic cleanup of associated calendar schedules).
+     - **Graceful Deletion Handling**: If a clothing item is deleted from the wardrobe, saved outfits referencing that piece will never crash; missing pieces are safely labeled as *"Archived Piece"*.
+
+2. **Outfit Calendar (Wardrobe Planner)**:
+   - **Monthly Calendar Grid**:
+     - Full interactive monthly grid with previous/next month navigation and "Today" quick jump.
+     - Highlights today's date with a warm sage border and indicator pill.
+     - Displays miniature outfit previews, titles, and occasion dots on dates with scheduled looks.
+   - **Date Inspection & Assignment Modal**:
+     - Click any date to view planned outfit or assign a new one.
+     - If an outfit is scheduled: displays the full piece collage, event notes (e.g., "Dinner with friends"), "Change Outfit" action, and "Remove from Date" action.
+     - If no outfit is scheduled: displays user's saved outfits with a 1-click "Assign to Date" button and optional event notes.
+   - **Upcoming Schedule Agenda**:
+     - Chronological agenda strip below the calendar displaying the next planned outfits at a glance.
+   - Full persistence in IndexedDB so schedules survive browser refresh.
+
+3. **Wardrobe Insights (Analytics Dashboard)**:
+   - **High-Level KPI Cards**:
+     - Total Clothes count, Saved Outfits count, Favorited Outfits count, Scheduled Calendar dates count.
+     - **Capsule Versatility Ratio**: Live multiplier of outfits styled per wardrobe piece (e.g. 1.2x).
+   - **Clothing Categories Breakdown**:
+     - Visual progress bars with piece counts and exact percentages of the wardrobe.
+   - **Color Palette Distribution**:
+     - Color swatch cards with hex values, item counts, and percentage share.
+   - **Most Frequently Scheduled Clothing Items**:
+     - Calculated live by aggregating all calendar dates, looking up the assigned outfits, and ranking the most rotated garments.
+     - Ranked cards (#1, #2, etc.) with garment photo, category, and scheduled frequency.
+   - **Occasion Versatility Chart**:
+     - Distribution of styled outfits across lifestyle contexts (Casual, Work, Evening, Weekend, Vacation).
+   - **Dynamic Capsule Recommendations**:
+     - Thoughtful editorial advice on maintaining an intentional, versatile wardrobe.
 
 ---
 
-## ✦ Tech Stack
+## ✦ Technologies Used
 
-- **Framework**: React 19
-- **Build Tool**: Vite 8
-- **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) + Custom CSS Variables
+- **Frontend Library**: React 19
+- **Build Tool**: Vite 8 (Hot Module Replacement, fast bundling)
+- **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) with custom `@theme` color tokens
 - **Icons**: Lucide React (`lucide-react`)
-- **Typography**: Google Fonts (*Cormorant Garamond* & *Plus Jakarta Sans*)
-- **Storage**: Browser IndexedDB API
-- **Deployment / Backend**: Pure client-side SPA (No backend or paid APIs required)
+- **Typography**: Google Fonts (*Cormorant Garamond* for serif headers, *Plus Jakarta Sans* for UI elements)
+- **Data Persistence**: Native Browser IndexedDB (`musewear_db` v2) with transparent `localStorage` fallback
+- **Architecture**: Pure Single-Page Application (SPA) with zero external backend or paid APIs required
 
 ---
 
-## ✦ Getting Started & Setup
+## ✦ Local Setup & Running Instructions
 
 ### Prerequisites
 - Node.js (v18 or higher recommended, tested on Node.js v22 LTS)
 - npm (v9 or higher)
 
-### Installation
-1. Clone or navigate to the project directory:
+### Setup Steps
+1. Navigate to the project directory:
    ```bash
-   cd /path/to/Musewear
+   cd /Users/jillkssie/Documents/Musewear
    ```
 
 2. Install dependencies:
@@ -113,38 +139,39 @@
    ```bash
    npm run dev
    ```
-   Open `http://localhost:5173` in your browser.
+   Open `http://localhost:5173` (or `http://127.0.0.1:5173`) in your web browser.
 
-4. Build for production:
+4. Validate production build:
    ```bash
    npm run build
    ```
 
 ---
 
-## ✦ Week 2 Progress Report
+## ✦ Data Persistence & Seeding Architecture
 
-- [x] Initialized Vite + React + Tailwind CSS project with modern layout.
-- [x] Implemented luxury minimalist fashion editorial design system (Warm Cream `#FAF8F5`, Soft Beige `#E9DED2`, Sage Green `#82917E`, Dark Brown `#403A34`).
-- [x] Developed Dashboard with welcome header, stats cards, recently added pieces, and category navigation.
-- [x] Developed My Wardrobe page with responsive grid/list views, search bar, category filter, color filter, occasion filter, and sorting.
-- [x] Implemented Add & Edit Clothing form with live image preview, compression, quick presets, and validation.
-- [x] Implemented accessible deletion confirmation modal dialog.
-- [x] Implemented IndexedDB storage for metadata and image persistence.
-- [x] Seeded 10 starter items with prevention against automatic re-population upon deletion.
-- [x] Desktop sidebar and mobile responsive navigation bar and bottom sheet tabs.
-- [x] Responsive testing across mobile, tablet, and desktop viewports.
-
----
-
-## ✦ Week 3 Roadmap (Upcoming Milestone)
-
-The following advanced capabilities are scheduled for the next milestone:
-- **Outfit Creator**: Interactive canvas to drag-and-drop tops, bottoms, shoes, and accessories into saved outfits.
-- **Outfit Calendar / Wear Log**: Daily calendar to log what was worn and plan weekly outfits.
-- **Wardrobe Analytics**: Cost-per-wear breakdown, most/least worn garments, and color distribution charts.
+- **Database**: IndexedDB named `musewear_db` with object stores:
+  - `clothes`: Wardrobe items with category, color, occasion, and image data.
+  - `outfits`: Styled outfits with piece IDs, occasion, notes, and favorite status.
+  - `schedules`: Date-based schedule records (`YYYY-MM-DD` keyPath).
+  - `settings`: Seeding flags and metadata.
+- **Single-Seed Protection**:
+  - Sample items, outfits, and calendar schedules are seeded only once on first launch.
+  - When user deletes items or outfits, **they will never reappear after refreshing the browser**.
+  - A dedicated "Reset Sample Collection" button is available in the desktop sidebar if the user explicitly wants to restore the original starter data.
 
 ---
 
-## ✦ License & Academic Disclaimer
-Developed as an educational university assignment project. All trademarks and brand names referenced in sample data (e.g. Totême, Sézane, The Row) are for illustrative educational demonstration purposes only.
+## ✦ Known Limitations & Design Decisions
+
+1. **Client-Side Storage Scope**:
+   All data and compressed photos are stored locally in the user's browser via IndexedDB. Clearing browser site data or browsing in private/incognito mode will use temporary storage that does not persist across separate browser profiles.
+2. **Device File Uploads**:
+   Photos uploaded from local disk are converted and compressed to lightweight JPEG data URLs (max 800px) directly in the browser canvas to avoid exceeding IndexedDB storage quotas.
+3. **Calendar Scope**:
+   The calendar is designed for monthly look planning and wear tracking; recurring automated reminders (e.g., system push notifications) are not implemented as this is an offline client-side application.
+
+---
+
+## ✦ Academic Disclaimer
+Developed as a university assignment project. All brand names referenced in sample items (e.g. Totême, Sézane, The Row, Polène) are for educational and illustrative purposes only.

@@ -7,14 +7,16 @@ import {
   Tag,
   ArrowRight,
   Palette,
-  CheckCircle2,
   Calendar,
+  Heart,
+  Clock,
+  Compass,
 } from 'lucide-react';
 import { useWardrobe } from '../../context/WardrobeContext';
 import { CLOTHING_CATEGORIES } from '../../services/sampleData';
 
 export default function DashboardView() {
-  const { stats, navigate, setSelectedCategory, setDetailItem } = useWardrobe();
+  const { stats, outfits, schedules, navigate, setSelectedCategory, setDetailItem, setEditingOutfit } = useWardrobe();
 
   const handleCategoryClick = (catName) => {
     setSelectedCategory(catName);
@@ -28,7 +30,7 @@ export default function DashboardView() {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-[#E9DED2] text-[#82917E] text-xs font-semibold uppercase tracking-wider mb-4">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Personal Digital Wardrobe</span>
+            <span>Personal Digital Wardrobe & Styling Studio</span>
           </div>
 
           <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#403A34] tracking-tight leading-tight">
@@ -36,27 +38,32 @@ export default function DashboardView() {
           </h1>
 
           <p className="mt-3 text-base sm:text-lg text-[#675F56] font-light leading-relaxed">
-            Your wardrobe, your muse. Curate a mindful collection of pieces that inspire confidence, ease, and timeless personal style.
+            Your wardrobe, your muse. Curate a mindful collection of pieces, pair them into versatile lookbooks, and plan your weekly outfits with ease.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
-              onClick={() => navigate('add')}
-              className="px-6 py-3 rounded-full bg-[#403A34] text-white hover:bg-[#2A2521] text-sm font-medium shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2 group cursor-pointer"
+              onClick={() => navigate('outfits')}
+              className="px-6 py-3 rounded-full bg-[#403A34] text-white hover:bg-[#2A2521] text-xs sm:text-sm font-medium shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer"
             >
-              <Plus className="w-4 h-4 transition-transform group-hover:rotate-90" />
-              <span>Add Clothing Item</span>
+              <Sparkles className="w-4 h-4 text-[#FAF8F5]" />
+              <span>Style New Outfit</span>
             </button>
 
             <button
-              onClick={() => {
-                setSelectedCategory('All');
-                navigate('wardrobe');
-              }}
-              className="px-6 py-3 rounded-full bg-white text-[#403A34] hover:bg-[#FAF8F5] border border-[#E9DED2] text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer"
+              onClick={() => navigate('calendar')}
+              className="px-5 py-3 rounded-full bg-white text-[#403A34] hover:bg-[#FAF8F5] border border-[#E9DED2] text-xs sm:text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer"
             >
-              <span>Explore Wardrobe</span>
-              <ArrowRight className="w-4 h-4 text-[#82917E]" />
+              <Calendar className="w-4 h-4 text-[#82917E]" />
+              <span>Outfit Calendar</span>
+            </button>
+
+            <button
+              onClick={() => navigate('add')}
+              className="px-5 py-3 rounded-full bg-white/80 text-[#403A34] hover:bg-white border border-[#E9DED2] text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4 text-[#82917E]" />
+              <span>Add Clothing</span>
             </button>
           </div>
         </div>
@@ -69,14 +76,92 @@ export default function DashboardView() {
         </div>
       </section>
 
+      {/* Feature Navigation Cards (Week 3 Suite) */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Card 1: Outfit Creator */}
+        <div
+          onClick={() => navigate('outfits')}
+          className="p-6 rounded-3xl bg-white border border-[#E9DED2] hover:border-[#82917E] transition-all duration-300 cursor-pointer group shadow-2xs hover:shadow-sm"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-10 h-10 rounded-2xl bg-[#FAF8F5] border border-[#E9DED2] flex items-center justify-center text-[#82917E] group-hover:bg-[#82917E] group-hover:text-white transition-colors">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E9DED2] text-[#403A34] font-semibold">
+              {outfits.length} looks
+            </span>
+          </div>
+          <h3 className="font-serif text-lg font-bold text-[#403A34] group-hover:text-[#82917E] transition-colors">
+            Outfit Creator
+          </h3>
+          <p className="text-xs text-[#675F56] mt-1 leading-relaxed">
+            Mix and match tops, bottoms, outerwear, shoes, and bags in an interactive visual canvas.
+          </p>
+          <div className="mt-4 flex items-center gap-1.5 text-xs text-[#82917E] font-medium">
+            <span>Open styling studio</span>
+            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+          </div>
+        </div>
+
+        {/* Card 2: Outfit Calendar */}
+        <div
+          onClick={() => navigate('calendar')}
+          className="p-6 rounded-3xl bg-white border border-[#E9DED2] hover:border-[#82917E] transition-all duration-300 cursor-pointer group shadow-2xs hover:shadow-sm"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-10 h-10 rounded-2xl bg-[#FAF8F5] border border-[#E9DED2] flex items-center justify-center text-[#82917E] group-hover:bg-[#82917E] group-hover:text-white transition-colors">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E9DED2] text-[#403A34] font-semibold">
+              {schedules.length} dates
+            </span>
+          </div>
+          <h3 className="font-serif text-lg font-bold text-[#403A34] group-hover:text-[#82917E] transition-colors">
+            Outfit Calendar
+          </h3>
+          <p className="text-xs text-[#675F56] mt-1 leading-relaxed">
+            Schedule your looks onto calendar dates for upcoming meetings, dinners, and events.
+          </p>
+          <div className="mt-4 flex items-center gap-1.5 text-xs text-[#82917E] font-medium">
+            <span>Plan weekly outfits</span>
+            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+          </div>
+        </div>
+
+        {/* Card 3: Wardrobe Insights */}
+        <div
+          onClick={() => navigate('insights')}
+          className="p-6 rounded-3xl bg-white border border-[#E9DED2] hover:border-[#82917E] transition-all duration-300 cursor-pointer group shadow-2xs hover:shadow-sm"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-10 h-10 rounded-2xl bg-[#FAF8F5] border border-[#E9DED2] flex items-center justify-center text-[#82917E] group-hover:bg-[#82917E] group-hover:text-white transition-colors">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E9DED2] text-[#403A34] font-semibold">
+              Live data
+            </span>
+          </div>
+          <h3 className="font-serif text-lg font-bold text-[#403A34] group-hover:text-[#82917E] transition-colors">
+            Wardrobe Insights
+          </h3>
+          <p className="text-xs text-[#675F56] mt-1 leading-relaxed">
+            Inspect category balance, color distribution, and rotation counts for your clothes.
+          </p>
+          <div className="mt-4 flex items-center gap-1.5 text-xs text-[#82917E] font-medium">
+            <span>Explore analytics</span>
+            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+          </div>
+        </div>
+      </section>
+
       {/* Stats Cards Section */}
       <section>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-serif text-2xl font-bold text-[#403A34]">
-            Wardrobe Insights
+            Wardrobe Overview
           </h2>
           <span className="text-xs uppercase tracking-wider text-[#82917E] font-semibold">
-            Milestone 1 • Overview
+            Live Collection
           </span>
         </div>
 
@@ -109,23 +194,23 @@ export default function DashboardView() {
               {stats.totalCategories}
             </p>
             <p className="text-xs text-[#675F56] mt-1 truncate">
-              Across tops, bottoms, dresses & more
+              Tops, bottoms, dresses & more
             </p>
           </div>
 
-          {/* Top Category */}
+          {/* Saved Outfits */}
           <div className="p-5 md:p-6 rounded-3xl bg-white border border-[#E9DED2] shadow-xs hover:border-[#82917E]/50 transition-colors">
             <div className="w-10 h-10 rounded-2xl bg-[#FAF8F5] border border-[#E9DED2] flex items-center justify-center text-[#82917E] mb-3">
-              <TrendingUp className="w-5 h-5" />
+              <Sparkles className="w-5 h-5" />
             </div>
             <p className="text-xs uppercase tracking-wider text-[#675F56] font-medium">
-              Top Category
+              Styled Outfits
             </p>
-            <p className="font-serif text-2xl md:text-3xl font-bold text-[#403A34] mt-1 truncate">
-              {stats.topCategory}
+            <p className="font-serif text-3xl md:text-4xl font-bold text-[#403A34] mt-1">
+              {stats.savedOutfitsCount}
             </p>
             <p className="text-xs text-[#82917E] mt-1 font-medium">
-              {stats.topCategoryCount} {stats.topCategoryCount === 1 ? 'garment' : 'garments'}
+              In lookbook collection
             </p>
           </div>
 
@@ -141,13 +226,74 @@ export default function DashboardView() {
               {Object.keys(stats.occasionCounts).length}
             </p>
             <p className="text-xs text-[#675F56] mt-1 truncate">
-              Casual, work, evening & vacation
+              Casual, work, evening & more
             </p>
           </div>
         </div>
       </section>
 
-      {/* Recently Added Items Section */}
+      {/* Featured Outfits Section */}
+      {outfits.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h2 className="font-serif text-2xl font-bold text-[#403A34]">
+                Curated Outfits
+              </h2>
+              <p className="text-xs text-[#675F56]">
+                Styled looks ready to wear and schedule
+              </p>
+            </div>
+
+            <button
+              onClick={() => navigate('outfits')}
+              className="text-xs font-semibold text-[#82917E] hover:text-[#403A34] flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <span>View All ({outfits.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {outfits.slice(0, 3).map((outfit) => (
+              <div
+                key={outfit.id}
+                onClick={() => {
+                  setEditingOutfit(outfit);
+                  navigate('outfits');
+                }}
+                className="p-4 rounded-3xl bg-white border border-[#E9DED2] hover:border-[#82917E] transition-all cursor-pointer group shadow-2xs hover:shadow-xs flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#FAF8F5] border border-[#E9DED2] text-[#82917E] uppercase tracking-wider">
+                      {outfit.occasion || 'Everyday'}
+                    </span>
+                    {outfit.isFavorite && (
+                      <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+                    )}
+                  </div>
+                  <h3 className="font-serif text-lg font-bold text-[#403A34] group-hover:text-[#82917E] transition-colors truncate">
+                    {outfit.name}
+                  </h3>
+                  {outfit.notes && (
+                    <p className="text-xs text-[#675F56] italic mt-1 line-clamp-2">
+                      “{outfit.notes}”
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-[#E9DED2]/60 flex items-center justify-between text-xs text-[#82917E] font-medium">
+                  <span>Edit in Studio</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Recently Added Pieces Section */}
       <section>
         <div className="flex items-center justify-between mb-5">
           <div>

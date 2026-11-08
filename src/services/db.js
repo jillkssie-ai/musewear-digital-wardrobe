@@ -1,10 +1,14 @@
-import { SAMPLE_WARDROBE_ITEMS } from './sampleData';
+import { SAMPLE_WARDROBE_ITEMS, SAMPLE_OUTFITS, getSampleSchedules } from './sampleData';
 
 const DB_NAME = 'musewear_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_CLOTHES = 'clothes';
+const STORE_OUTFITS = 'outfits';
+const STORE_SCHEDULES = 'schedules';
 const STORE_SETTINGS = 'settings';
+
 const SEEDED_KEY = 'musewear_has_seeded';
+const OUTFITS_SEEDED_KEY = 'musewear_outfits_seeded';
 
 /**
  * Open or initialize IndexedDB instance
@@ -30,6 +34,19 @@ function openDB() {
         clothesStore.createIndex('createdAt', 'createdAt', { unique: false });
       }
 
+      // Outfits store
+      if (!db.objectStoreNames.contains(STORE_OUTFITS)) {
+        const outfitsStore = db.createObjectStore(STORE_OUTFITS, { keyPath: 'id' });
+        outfitsStore.createIndex('isFavorite', 'isFavorite', { unique: false });
+        outfitsStore.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+
+      // Schedules store (keyPath: date 'YYYY-MM-DD')
+      if (!db.objectStoreNames.contains(STORE_SCHEDULES)) {
+        const schedulesStore = db.createObjectStore(STORE_SCHEDULES, { keyPath: 'date' });
+        schedulesStore.createIndex('outfitId', 'outfitId', { unique: false });
+      }
+
       // Settings store to persist metadata like seeding status
       if (!db.objectStoreNames.contains(STORE_SETTINGS)) {
         db.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
@@ -49,8 +66,8 @@ export async function initializeDatabase() {
   try {
     const db = await openDB();
 
-    // Check if seeding has already been performed
-    const hasSeeded = await new Promise((resolve, reject) => {
+    // Check if clothes seeding has already been performed
+    const hasSeededClothes = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_SETTINGS, 'readonly');
       const store = tx.objectStore(STORE_SETTINGS);
       const req = store.get(SEEDED_KEY);
@@ -58,8 +75,8 @@ export async function initializeDatabase() {
       req.onerror = () => reject(req.error);
     });
 
-    if (!hasSeeded) {
-      // First time launch: seed the 10 initial sample items
+    if (!hasSeededClothes) {
+      // First time launch: seed the 10 initial sample clothes
       const tx = db.transaction([STORE_CLOTHES, STORE_SETTINGS], 'readwrite');
       const clothesStore = tx.objectStore(STORE_CLOTHES);
       const settingsStore = tx.objectStore(STORE_SETTINGS);
@@ -76,6 +93,71 @@ export async function initializeDatabase() {
       });
     }
 
+    // Check if outfits seeding has already been performed
+    const hasSeededOutfits = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readonly');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.get(OUTFITS_SEEDED_KEY);
+      req.onsuccess = () => resolve(!!req.result?.value);
+      req.onerror = () => reject(req.error);
+    });
+
+    if (!hasSeededOutfits) {
+      // First time launch for outfits: seed the initial sample outfits & calendar dates
+      const tx = db.transaction([STORE_OUTFITS, STORE_SCHEDULES, STORE_SETTINGS], 'readwrite');
+      const outfitsStore = tx.objectStore(STORE_OUTFITS);
+      const schedulesStore = tx.objectStore(STORE_SCHEDULES);
+      const settingsStore = tx.objectStore(STORE_SETTINGS);
+
+      for (const outfit of SAMPLE_OUTFITS) {
+        outfitsStore.put(outfit);
+      }
+
+      for (const sched of getSampleSchedules()) {
+        schedulesStore.put(sched);
+      }
+
+      settingsStore.put({ key: OUTFITS_SEEDED_KEY, value: true, seededAt: new Date().toISOString() });
+
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // Check if V3 high-fashion curation seeding has been performed
+    const V3_SEEDED_KEY = 'musewear_v3_curation_seeded';
+    const hasSeededV3 = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readonly');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.get(V3_SEEDED_KEY);
+      req.onsuccess = () => resolve(!!req.result?.value);
+      req.onerror = () => reject(req.error);
+    });
+
+    if (!hasSeededV3) {
+      // Enrich with the newly added high-fashion editorial pieces & lookbooks
+      const tx = db.transaction([STORE_CLOTHES, STORE_OUTFITS, STORE_SETTINGS], 'readwrite');
+      const clothesStore = tx.objectStore(STORE_CLOTHES);
+      const outfitsStore = tx.objectStore(STORE_OUTFITS);
+      const settingsStore = tx.objectStore(STORE_SETTINGS);
+
+      for (const item of SAMPLE_WARDROBE_ITEMS) {
+        clothesStore.put(item);
+      }
+
+      for (const outfit of SAMPLE_OUTFITS) {
+        outfitsStore.put(outfit);
+      }
+
+      settingsStore.put({ key: V3_SEEDED_KEY, value: true, seededAt: new Date().toISOString() });
+
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
     db.close();
     return true;
   } catch (error) {
@@ -84,6 +166,10 @@ export async function initializeDatabase() {
     return false;
   }
 }
+
+/* ==========================================================
+ * CLOTHING CRUD OPERATIONS
+ * ========================================================== */
 
 /**
  * Retrieve all clothing items
@@ -98,7 +184,6 @@ export async function getAllClothes() {
 
       req.onsuccess = () => {
         db.close();
-        // Return sorted by newest created by default
         const items = req.result || [];
         items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         resolve(items);
@@ -238,30 +323,290 @@ export async function deleteClothingItem(id) {
   }
 }
 
+/* ==========================================================
+ * OUTFITS CRUD OPERATIONS
+ * ========================================================== */
+
 /**
- * Manually restore sample items (only when user explicitly requests it)
+ * Retrieve all saved outfits
+ */
+export async function getAllOutfits() {
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_OUTFITS, 'readonly');
+      const store = tx.objectStore(STORE_OUTFITS);
+      const req = store.getAll();
+
+      req.onsuccess = () => {
+        db.close();
+        const outfits = req.result || [];
+        outfits.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        resolve(outfits);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  } catch {
+    return getLocalStorageOutfits();
+  }
+}
+
+/**
+ * Add a new outfit
+ */
+export async function addOutfit(outfit) {
+  const newOutfit = {
+    ...outfit,
+    id: outfit.id || `outfit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    isFavorite: !!outfit.isFavorite,
+    createdAt: outfit.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_OUTFITS, 'readwrite');
+      const store = tx.objectStore(STORE_OUTFITS);
+      const req = store.add(newOutfit);
+
+      req.onsuccess = () => {
+        db.close();
+        resolve(newOutfit);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  } catch {
+    const outfits = getLocalStorageOutfits();
+    outfits.unshift(newOutfit);
+    setLocalStorageOutfits(outfits);
+    return newOutfit;
+  }
+}
+
+/**
+ * Update an existing outfit
+ */
+export async function updateOutfit(outfit) {
+  const updatedOutfit = {
+    ...outfit,
+    updatedAt: new Date().toISOString(),
+  };
+
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_OUTFITS, 'readwrite');
+      const store = tx.objectStore(STORE_OUTFITS);
+      const req = store.put(updatedOutfit);
+
+      req.onsuccess = () => {
+        db.close();
+        resolve(updatedOutfit);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  } catch {
+    const outfits = getLocalStorageOutfits();
+    const index = outfits.findIndex((o) => o.id === outfit.id);
+    if (index !== -1) {
+      outfits[index] = updatedOutfit;
+      setLocalStorageOutfits(outfits);
+    }
+    return updatedOutfit;
+  }
+}
+
+/**
+ * Delete an outfit by ID
+ */
+export async function deleteOutfit(id) {
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_OUTFITS, STORE_SCHEDULES], 'readwrite');
+      const outfitsStore = tx.objectStore(STORE_OUTFITS);
+      outfitsStore.delete(id);
+
+      // Clean up calendar schedules referencing this deleted outfit
+      const schedulesStore = tx.objectStore(STORE_SCHEDULES);
+      const cursorReq = schedulesStore.openCursor();
+      cursorReq.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          if (cursor.value.outfitId === id) {
+            cursor.delete();
+          }
+          cursor.continue();
+        }
+      };
+
+      tx.oncomplete = () => {
+        db.close();
+        resolve(true);
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+    });
+  } catch {
+    const outfits = getLocalStorageOutfits().filter((o) => o.id !== id);
+    setLocalStorageOutfits(outfits);
+    const schedules = getLocalStorageSchedules().filter((s) => s.outfitId !== id);
+    setLocalStorageSchedules(schedules);
+    return true;
+  }
+}
+
+/* ==========================================================
+ * CALENDAR SCHEDULE OPERATIONS
+ * ========================================================== */
+
+/**
+ * Retrieve all scheduled outfits
+ */
+export async function getAllSchedules() {
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SCHEDULES, 'readonly');
+      const store = tx.objectStore(STORE_SCHEDULES);
+      const req = store.getAll();
+
+      req.onsuccess = () => {
+        db.close();
+        resolve(req.result || []);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  } catch {
+    return getLocalStorageSchedules();
+  }
+}
+
+/**
+ * Schedule an outfit for a specific date (YYYY-MM-DD)
+ */
+export async function setSchedule(dateStr, outfitId, notes = '') {
+  const scheduleRecord = {
+    date: dateStr,
+    outfitId,
+    notes: notes.trim(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SCHEDULES, 'readwrite');
+      const store = tx.objectStore(STORE_SCHEDULES);
+      const req = store.put(scheduleRecord);
+
+      req.onsuccess = () => {
+        db.close();
+        resolve(scheduleRecord);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  } catch {
+    const schedules = getLocalStorageSchedules();
+    const existingIndex = schedules.findIndex((s) => s.date === dateStr);
+    if (existingIndex !== -1) {
+      schedules[existingIndex] = scheduleRecord;
+    } else {
+      schedules.push(scheduleRecord);
+    }
+    setLocalStorageSchedules(schedules);
+    return scheduleRecord;
+  }
+}
+
+/**
+ * Remove an outfit schedule for a specific date (YYYY-MM-DD)
+ */
+export async function deleteSchedule(dateStr) {
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SCHEDULES, 'readwrite');
+      const store = tx.objectStore(STORE_SCHEDULES);
+      const req = store.delete(dateStr);
+
+      req.onsuccess = () => {
+        db.close();
+        resolve(true);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  } catch {
+    const schedules = getLocalStorageSchedules().filter((s) => s.date !== dateStr);
+    setLocalStorageSchedules(schedules);
+    return true;
+  }
+}
+
+/**
+ * Manually restore sample items, outfits and schedules (only when user explicitly requests it)
  */
 export async function restoreSampleItems() {
   try {
     const db = await openDB();
-    const tx = db.transaction([STORE_CLOTHES, STORE_SETTINGS], 'readwrite');
+    const tx = db.transaction([STORE_CLOTHES, STORE_OUTFITS, STORE_SCHEDULES, STORE_SETTINGS], 'readwrite');
     const clothesStore = tx.objectStore(STORE_CLOTHES);
+    const outfitsStore = tx.objectStore(STORE_OUTFITS);
+    const schedulesStore = tx.objectStore(STORE_SCHEDULES);
     const settingsStore = tx.objectStore(STORE_SETTINGS);
 
     // Clear existing
     clothesStore.clear();
+    outfitsStore.clear();
+    schedulesStore.clear();
 
-    // Re-insert sample items
+    // Re-insert sample clothes
     for (const item of SAMPLE_WARDROBE_ITEMS) {
       clothesStore.put(item);
     }
 
+    // Re-insert sample outfits
+    for (const outfit of SAMPLE_OUTFITS) {
+      outfitsStore.put(outfit);
+    }
+
+    // Re-insert sample schedules
+    for (const sched of getSampleSchedules()) {
+      schedulesStore.put(sched);
+    }
+
     settingsStore.put({ key: SEEDED_KEY, value: true, restoredAt: new Date().toISOString() });
+    settingsStore.put({ key: OUTFITS_SEEDED_KEY, value: true, restoredAt: new Date().toISOString() });
 
     return new Promise((resolve, reject) => {
       tx.oncomplete = () => {
         db.close();
-        resolve(SAMPLE_WARDROBE_ITEMS);
+        resolve({
+          clothes: SAMPLE_WARDROBE_ITEMS,
+          outfits: SAMPLE_OUTFITS,
+          schedules: getSampleSchedules(),
+        });
       };
       tx.onerror = () => {
         db.close();
@@ -270,8 +615,15 @@ export async function restoreSampleItems() {
     });
   } catch {
     setLocalStorageClothes(SAMPLE_WARDROBE_ITEMS);
+    setLocalStorageOutfits(SAMPLE_OUTFITS);
+    setLocalStorageSchedules(getSampleSchedules());
     localStorage.setItem(SEEDED_KEY, 'true');
-    return SAMPLE_WARDROBE_ITEMS;
+    localStorage.setItem(OUTFITS_SEEDED_KEY, 'true');
+    return {
+      clothes: SAMPLE_WARDROBE_ITEMS,
+      outfits: SAMPLE_OUTFITS,
+      schedules: getSampleSchedules(),
+    };
   }
 }
 
@@ -279,6 +631,8 @@ export async function restoreSampleItems() {
  * LocalStorage Fallback Helpers for environments where IDB is unavailable
  * ========================================================== */
 const LS_CLOTHES_KEY = 'musewear_clothes_fallback';
+const LS_OUTFITS_KEY = 'musewear_outfits_fallback';
+const LS_SCHEDULES_KEY = 'musewear_schedules_fallback';
 
 function initLocalStorageFallback() {
   if (typeof window === 'undefined') return;
@@ -286,6 +640,12 @@ function initLocalStorageFallback() {
   if (!seeded) {
     localStorage.setItem(LS_CLOTHES_KEY, JSON.stringify(SAMPLE_WARDROBE_ITEMS));
     localStorage.setItem(SEEDED_KEY, 'true');
+  }
+  const outfitsSeeded = localStorage.getItem(OUTFITS_SEEDED_KEY);
+  if (!outfitsSeeded) {
+    localStorage.setItem(LS_OUTFITS_KEY, JSON.stringify(SAMPLE_OUTFITS));
+    localStorage.setItem(LS_SCHEDULES_KEY, JSON.stringify(getSampleSchedules()));
+    localStorage.setItem(OUTFITS_SEEDED_KEY, 'true');
   }
 }
 
@@ -305,5 +665,43 @@ function setLocalStorageClothes(items) {
     localStorage.setItem(LS_CLOTHES_KEY, JSON.stringify(items));
   } catch (e) {
     console.error('LocalStorage write failed:', e);
+  }
+}
+
+function getLocalStorageOutfits() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(LS_OUTFITS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setLocalStorageOutfits(outfits) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LS_OUTFITS_KEY, JSON.stringify(outfits));
+  } catch (e) {
+    console.error('LocalStorage outfits write failed:', e);
+  }
+}
+
+function getLocalStorageSchedules() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(LS_SCHEDULES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setLocalStorageSchedules(schedules) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LS_SCHEDULES_KEY, JSON.stringify(schedules));
+  } catch (e) {
+    console.error('LocalStorage schedules write failed:', e);
   }
 }

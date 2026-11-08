@@ -5,6 +5,13 @@ import {
   addClothingItem,
   updateClothingItem,
   deleteClothingItem,
+  getAllOutfits,
+  addOutfit,
+  updateOutfit,
+  deleteOutfit,
+  getAllSchedules,
+  setSchedule,
+  deleteSchedule,
   restoreSampleItems,
 } from '../services/db';
 
@@ -12,14 +19,31 @@ const WardrobeContext = createContext(null);
 
 export function WardrobeProvider({ children }) {
   const [items, setItems] = useState([]);
+  const [outfits, setOutfits] = useState([]);
+  const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'wardrobe' | 'add' | 'edit'
+
+  // Active navigation tab
+  // 'dashboard' | 'wardrobe' | 'outfits' | 'calendar' | 'insights' | 'add' | 'edit'
+  const [activeTab, setActiveTab] = useState('dashboard');
+
+  // Clothing item modals / editing
   const [editingItem, setEditingItem] = useState(null);
   const [detailItem, setDetailItem] = useState(null);
   const [deleteConfirmItem, setDeleteConfirmItem] = useState(null);
+
+  // Outfit modals / editing
+  const [editingOutfit, setEditingOutfit] = useState(null);
+  const [detailOutfit, setDetailOutfit] = useState(null);
+  const [deleteConfirmOutfit, setDeleteConfirmOutfit] = useState(null);
+
+  // Calendar state
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(null);
+
+  // Toast notifications
   const [toast, setToast] = useState(null);
 
-  // Filter & Search states
+  // Wardrobe filter & search states
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedColor, setSelectedColor] = useState('All');
@@ -34,24 +58,76 @@ export function WardrobeProvider({ children }) {
     }, 3500);
   }, []);
 
-  // Initial load
-  const loadItems = useCallback(async () => {
+  // Initial load from IndexedDB
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       await initializeDatabase();
-      const loaded = await getAllClothes();
-      setItems(loaded);
+      const [loadedClothes, loadedOutfits, loadedSchedules] = await Promise.all([
+        getAllClothes(),
+        getAllOutfits(),
+        getAllSchedules(),
+      ]);
+      setItems(loadedClothes);
+      setOutfits(loadedOutfits);
+      setSchedules(loadedSchedules);
     } catch (err) {
-      console.error('Failed to load wardrobe items:', err);
-      showToast('Could not load wardrobe items from storage', 'error');
+      console.error('Failed to load wardrobe data:', err);
+      showToast('Could not load data from storage', 'error');
     } finally {
       setLoading(false);
     }
   }, [showToast]);
 
   useEffect(() => {
-    loadItems();
-  }, [loadItems]);
+    loadData();
+  }, [loadData]);
+
+  // Fast map of clothing items by ID for safe outfit resolving
+  const clothesMap = useMemo(() => {
+    const map = new Map();
+    items.forEach((item) => {
+      map.set(item.id, item);
+    });
+    return map;
+  }, [items]);
+
+  /**
+   * Safely resolve all clothing pieces for an outfit.
+   * If a clothing item was deleted from the wardrobe, this will NOT throw an error,
+   * but will instead return a graceful placeholder so saved outfits never crash.
+   */
+  const resolveOutfitPieces = useCallback(
+    (outfit) => {
+      if (!outfit) return {};
+
+      const resolvePiece = (id, categoryFallback = 'Garment') => {
+        if (!id) return null;
+        const item = clothesMap.get(id);
+        if (item) return item;
+        // Graceful handling for deleted piece
+        return {
+          id,
+          name: 'Archived Piece',
+          category: categoryFallback,
+          color: 'Neutral',
+          colorHex: '#E9DED2',
+          isMissing: true,
+        };
+      };
+
+      return {
+        top: resolvePiece(outfit.topId, 'Tops'),
+        bottom: resolvePiece(outfit.bottomId, 'Bottoms'),
+        dress: resolvePiece(outfit.dressId, 'Dresses'),
+        shoes: resolvePiece(outfit.shoesId, 'Shoes'),
+        bag: resolvePiece(outfit.bagId, 'Bags'),
+        accessory: resolvePiece(outfit.accessoryId, 'Accessories'),
+        outerwear: resolvePiece(outfit.outerwearId, 'Outerwear'),
+      };
+    },
+    [clothesMap]
+  );
 
   // Navigation helper
   const navigate = useCallback((tab, payload = null) => {
@@ -59,12 +135,17 @@ export function WardrobeProvider({ children }) {
       setEditingItem(payload);
     } else if (tab === 'add') {
       setEditingItem(null);
+    } else if (tab === 'outfits' && payload) {
+      setEditingOutfit(payload);
     }
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // CRUD Actions
+  /* ==========================================================
+   * CLOTHING ACTIONS
+   * ========================================================== */
+
   const handleAddItem = async (itemData) => {
     try {
       const added = await addClothingItem(itemData);
@@ -118,12 +199,125 @@ export function WardrobeProvider({ children }) {
     }
   };
 
+  /* ==========================================================
+   * OUTFIT ACTIONS
+   * ========================================================== */
+
+  const handleSaveOutfit = async (outfitData) => {
+    try {
+      if (outfitData.id && outfits.some((o) => o.id === outfitData.id)) {
+        // Update existing
+        const updated = await updateOutfit(outfitData);
+        setOutfits((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+        if (detailOutfit && detailOutfit.id === updated.id) {
+          setDetailOutfit(updated);
+        }
+        showToast(`Outfit "${updated.name}" updated`, 'success');
+        setEditingOutfit(null);
+        return updated;
+      } else {
+        // Create new
+        const added = await addOutfit(outfitData);
+        setOutfits((prev) => [added, ...prev]);
+        showToast(`Outfit "${added.name}" styled and saved`, 'success');
+        return added;
+      }
+    } catch (err) {
+      console.error('Error saving outfit:', err);
+      showToast('Failed to save outfit', 'error');
+      throw err;
+    }
+  };
+
+  const handleDeleteOutfit = async (id) => {
+    try {
+      const outfitToDelete = outfits.find((o) => o.id === id);
+      await deleteOutfit(id);
+      setOutfits((prev) => prev.filter((o) => o.id !== id));
+      // Remove any calendar schedules linked to this outfit
+      setSchedules((prev) => prev.filter((s) => s.outfitId !== id));
+
+      if (detailOutfit && detailOutfit.id === id) {
+        setDetailOutfit(null);
+      }
+      setDeleteConfirmOutfit(null);
+      showToast(
+        outfitToDelete ? `"${outfitToDelete.name}" deleted` : 'Outfit removed',
+        'info'
+      );
+      return true;
+    } catch (err) {
+      console.error('Error deleting outfit:', err);
+      showToast('Failed to delete outfit', 'error');
+      throw err;
+    }
+  };
+
+  const handleToggleFavoriteOutfit = async (id) => {
+    try {
+      const target = outfits.find((o) => o.id === id);
+      if (!target) return;
+      const updated = { ...target, isFavorite: !target.isFavorite };
+      await updateOutfit(updated);
+      setOutfits((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      if (detailOutfit && detailOutfit.id === id) {
+        setDetailOutfit(updated);
+      }
+      showToast(
+        updated.isFavorite ? 'Saved to favorites' : 'Removed from favorites',
+        'info'
+      );
+    } catch (err) {
+      console.error('Error toggling favorite outfit:', err);
+      showToast('Could not update favorite status', 'error');
+    }
+  };
+
+  /* ==========================================================
+   * CALENDAR ACTIONS
+   * ========================================================== */
+
+  const handleScheduleOutfit = async (dateStr, outfitId, notes = '') => {
+    try {
+      const record = await setSchedule(dateStr, outfitId, notes);
+      setSchedules((prev) => {
+        const filtered = prev.filter((s) => s.date !== dateStr);
+        return [...filtered, record];
+      });
+      const targetOutfit = outfits.find((o) => o.id === outfitId);
+      showToast(
+        targetOutfit ? `Scheduled "${targetOutfit.name}" for ${dateStr}` : `Outfit scheduled for ${dateStr}`,
+        'success'
+      );
+      return record;
+    } catch (err) {
+      console.error('Error scheduling outfit:', err);
+      showToast('Failed to schedule outfit on calendar', 'error');
+      throw err;
+    }
+  };
+
+  const handleRemoveSchedule = async (dateStr) => {
+    try {
+      await deleteSchedule(dateStr);
+      setSchedules((prev) => prev.filter((s) => s.date !== dateStr));
+      showToast(`Removed scheduled outfit from ${dateStr}`, 'info');
+      return true;
+    } catch (err) {
+      console.error('Error removing schedule:', err);
+      showToast('Failed to remove outfit from date', 'error');
+      throw err;
+    }
+  };
+
   const handleRestoreSamples = async () => {
     try {
       setLoading(true);
       const restored = await restoreSampleItems();
-      setItems(restored);
-      showToast('Sample capsule collection restored', 'success');
+      setItems(restored.clothes || []);
+      setOutfits(restored.outfits || []);
+      setSchedules(restored.schedules || []);
+      showToast('Sample capsule wardrobe and outfits restored', 'success');
     } catch (err) {
       console.error('Failed to restore samples:', err);
       showToast('Could not restore sample collection', 'error');
@@ -140,7 +334,7 @@ export function WardrobeProvider({ children }) {
     setSortBy('newest');
   };
 
-  // Filtered and sorted items calculation
+  // Filtered and sorted items calculation for My Wardrobe
   const filteredItems = useMemo(() => {
     return items
       .filter((item) => {
@@ -241,17 +435,149 @@ export function WardrobeProvider({ children }) {
       topCategory,
       topCategoryCount,
       recentItems,
+      savedOutfitsCount: outfits.length,
+      scheduledDatesCount: schedules.length,
     };
-  }, [items]);
+  }, [items, outfits, schedules]);
+
+  // Deep Insights calculation for Wardrobe Insights page
+  const insights = useMemo(() => {
+    const totalClothes = items.length;
+    const totalOutfits = outfits.length;
+    const favoriteOutfitsCount = outfits.filter((o) => o.isFavorite).length;
+    const scheduledDatesCount = schedules.length;
+
+    // 1. Categories Breakdown
+    const catMap = {};
+    items.forEach((i) => {
+      catMap[i.category] = (catMap[i.category] || 0) + 1;
+    });
+    const categoryBreakdown = Object.entries(catMap)
+      .map(([cat, count]) => ({
+        category: cat,
+        count,
+        percentage: totalClothes > 0 ? Math.round((count / totalClothes) * 100) : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    // 2. Most common clothing colors
+    const colorMap = {};
+    const colorHexMap = {};
+    items.forEach((i) => {
+      if (i.color) {
+        colorMap[i.color] = (colorMap[i.color] || 0) + 1;
+        if (i.colorHex) colorHexMap[i.color] = i.colorHex;
+      }
+    });
+    const colorBreakdown = Object.entries(colorMap)
+      .map(([col, count]) => ({
+        color: col,
+        colorHex: colorHexMap[col] || '#FAF8F5',
+        count,
+        percentage: totalClothes > 0 ? Math.round((count / totalClothes) * 100) : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    // 3. Most frequently scheduled clothing items
+    // (Inspect each schedule -> find outfit -> tally each clothing piece)
+    const itemScheduledCount = {};
+    schedules.forEach((sched) => {
+      const outfit = outfits.find((o) => o.id === sched.outfitId);
+      if (outfit) {
+        const pieceIds = [
+          outfit.topId,
+          outfit.bottomId,
+          outfit.dressId,
+          outfit.shoesId,
+          outfit.bagId,
+          outfit.accessoryId,
+          outfit.outerwearId,
+        ].filter(Boolean);
+
+        pieceIds.forEach((pid) => {
+          itemScheduledCount[pid] = (itemScheduledCount[pid] || 0) + 1;
+        });
+      }
+    });
+
+    const mostScheduledItems = Object.entries(itemScheduledCount)
+      .map(([id, timesScheduled]) => {
+        const item = clothesMap.get(id);
+        if (!item) return null;
+        return {
+          item,
+          timesScheduled,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.timesScheduled - a.timesScheduled)
+      .slice(0, 6);
+
+    // 4. Occasion distribution
+    const occasionMap = {};
+    outfits.forEach((o) => {
+      if (o.occasion) {
+        occasionMap[o.occasion] = (occasionMap[o.occasion] || 0) + 1;
+      }
+    });
+    const outfitOccasions = Object.entries(occasionMap)
+      .map(([occ, count]) => ({
+        occasion: occ,
+        count,
+        percentage: totalOutfits > 0 ? Math.round((count / totalOutfits) * 100) : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    // Capsule Versatility Metric: ratio of outfits styled per piece
+    const capsuleRatio =
+      totalClothes > 0 ? (totalOutfits / totalClothes).toFixed(1) : '0.0';
+
+    return {
+      totalClothes,
+      totalOutfits,
+      favoriteOutfitsCount,
+      scheduledDatesCount,
+      categoryBreakdown,
+      colorBreakdown,
+      mostScheduledItems,
+      outfitOccasions,
+      capsuleRatio,
+    };
+  }, [items, outfits, schedules, clothesMap]);
 
   const value = {
+    // Data
     items,
+    outfits,
+    schedules,
+    clothesMap,
     filteredItems,
     loading,
     activeTab,
+    stats,
+    insights,
+
+    // Clothing modals & state
     editingItem,
     detailItem,
     deleteConfirmItem,
+    setEditingItem,
+    setDetailItem,
+    setDeleteConfirmItem,
+
+    // Outfit modals & state
+    editingOutfit,
+    detailOutfit,
+    deleteConfirmOutfit,
+    setEditingOutfit,
+    setDetailOutfit,
+    setDeleteConfirmOutfit,
+
+    // Calendar state
+    selectedCalendarDate,
+    setSelectedCalendarDate,
+
+    // Filter & view states
     toast,
     searchTerm,
     selectedCategory,
@@ -259,12 +585,6 @@ export function WardrobeProvider({ children }) {
     selectedOccasion,
     sortBy,
     viewMode,
-    stats,
-    // Actions
-    navigate,
-    setEditingItem,
-    setDetailItem,
-    setDeleteConfirmItem,
     setSearchTerm,
     setSelectedCategory,
     setSelectedColor,
@@ -272,11 +592,28 @@ export function WardrobeProvider({ children }) {
     setSortBy,
     setViewMode,
     resetFilters,
+
+    // Navigation & Notifications
+    navigate,
+    showToast,
+
+    // Clothing CRUD
     addItem: handleAddItem,
     updateItem: handleUpdateItem,
     deleteItem: handleDeleteItem,
+
+    // Outfit CRUD
+    saveOutfit: handleSaveOutfit,
+    deleteOutfit: handleDeleteOutfit,
+    toggleFavoriteOutfit: handleToggleFavoriteOutfit,
+    resolveOutfitPieces,
+
+    // Calendar CRUD
+    scheduleOutfit: handleScheduleOutfit,
+    removeSchedule: handleRemoveSchedule,
+
+    // System
     restoreSamples: handleRestoreSamples,
-    showToast,
   };
 
   return <WardrobeContext.Provider value={value}>{children}</WardrobeContext.Provider>;

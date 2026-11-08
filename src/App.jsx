@@ -7,9 +7,12 @@ import Toast from './components/common/Toast';
 import DashboardView from './components/dashboard/DashboardView';
 import WardrobeView from './components/wardrobe/WardrobeView';
 import AddEditClothingView from './components/clothing/AddEditClothingView';
+import OutfitCreatorView from './components/outfits/OutfitCreatorView';
+import OutfitCalendarView from './components/calendar/OutfitCalendarView';
+import WardrobeInsightsView from './components/insights/WardrobeInsightsView';
 
 function MainLayout() {
-  const { activeTab, toast, showToast } = useWardrobe();
+  const { activeTab, toast } = useWardrobe();
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#403A34] flex flex-col">
@@ -25,6 +28,9 @@ function MainLayout() {
           <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
             {activeTab === 'dashboard' && <DashboardView />}
             {activeTab === 'wardrobe' && <WardrobeView />}
+            {activeTab === 'outfits' && <OutfitCreatorView />}
+            {activeTab === 'calendar' && <OutfitCalendarView />}
+            {activeTab === 'insights' && <WardrobeInsightsView />}
             {(activeTab === 'add' || activeTab === 'edit') && (
               <AddEditClothingView />
             )}
@@ -41,7 +47,7 @@ function MainLayout() {
                 <span className="italic">Your Wardrobe, Your Muse.</span>
               </div>
               <p>
-                Milestone 1 • Week 2 Progress • Minimalist Fashion Capsule
+                Milestone 2 • Week 3 Edition • Digital Wardrobe & Styling Studio
               </p>
             </div>
           </footer>
