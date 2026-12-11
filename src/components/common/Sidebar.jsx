@@ -7,11 +7,12 @@ import {
   Sparkles,
   Calendar,
   TrendingUp,
+  User,
 } from 'lucide-react';
 import { useWardrobe } from '../../context/WardrobeContext';
 
 export default function Sidebar() {
-  const { activeTab, navigate, items, outfits, schedules, restoreSamples } = useWardrobe();
+  const { activeTab, navigate, items, outfits, schedules, restoreSamples, userProfile } = useWardrobe();
 
   const navItems = [
     {
@@ -42,6 +43,12 @@ export default function Sidebar() {
       id: 'insights',
       label: 'Wardrobe Insights',
       icon: TrendingUp,
+      badge: null,
+    },
+    {
+      id: 'profile',
+      label: 'My Profile',
+      icon: User,
       badge: null,
     },
   ];
@@ -141,6 +148,30 @@ export default function Sidebar() {
 
       {/* Sidebar Footer with Capsule Health and reset */}
       <div className="pt-4 border-t border-[#E9DED2] space-y-2.5">
+        {/* User Profile Mini Card */}
+        <div
+          onClick={() => navigate('profile')}
+          className="p-2.5 rounded-2xl bg-white/70 hover:bg-white border border-[#E9DED2] flex items-center justify-between cursor-pointer transition-colors"
+          title="Click to view and edit profile"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-full bg-[#E9DED2] text-[#403A34] flex items-center justify-center text-xs font-serif font-bold shrink-0">
+              {userProfile?.name ? userProfile.name.charAt(0).toUpperCase() : 'M'}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#403A34] truncate">
+                {userProfile?.name || 'My Muse Profile'}
+              </p>
+              <p className="text-[10px] text-[#82917E] truncate">
+                {userProfile?.isGuest ? 'Guest Mode' : 'Local Studio'}
+              </p>
+            </div>
+          </div>
+          <span className="text-[10px] text-[#82917E] font-medium px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#E9DED2]">
+            Edit
+          </span>
+        </div>
+
         <div className="flex items-center justify-between text-xs text-[#675F56]">
           <span>Wardrobe & Outfits</span>
           <span className="font-semibold text-[#403A34]">

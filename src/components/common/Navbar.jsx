@@ -1,9 +1,9 @@
 import React from 'react';
-import { Plus, Sparkles, Layers } from 'lucide-react';
+import { Plus, User } from 'lucide-react';
 import { useWardrobe } from '../../context/WardrobeContext';
 
 export default function Navbar() {
-  const { navigate, items, activeTab } = useWardrobe();
+  const { navigate, activeTab } = useWardrobe();
 
   return (
     <header className="lg:hidden sticky top-0 z-30 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-[#E9DED2] px-4 py-3">
@@ -26,7 +26,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Action Button */}
+        {/* Action Buttons */}
         <div className="flex items-center gap-2">
           {activeTab !== 'add' && activeTab !== 'edit' && (
             <button
@@ -37,6 +37,18 @@ export default function Navbar() {
               <span>Add Piece</span>
             </button>
           )}
+
+          <button
+            onClick={() => navigate('profile')}
+            className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all ${
+              activeTab === 'profile'
+                ? 'bg-[#403A34] text-white border-[#403A34]'
+                : 'bg-white text-[#403A34] border-[#E9DED2] hover:bg-[#FAF8F5]'
+            }`}
+            title="My Profile"
+          >
+            <User className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </header>

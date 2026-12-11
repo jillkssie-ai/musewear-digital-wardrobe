@@ -27,6 +27,7 @@ import {
 import OutfitCard from './OutfitCard';
 import OutfitDetailModal from './OutfitDetailModal';
 import OutfitVisualLook from './OutfitVisualLook';
+import PersonalMuseOnboardingModal from './PersonalMuseOnboardingModal';
 import ConfirmDialog from '../common/ConfirmDialog';
 
 export default function OutfitCreatorView() {
@@ -39,6 +40,9 @@ export default function OutfitCreatorView() {
     deleteOutfit,
     navigate,
     setSelectedCalendarDate,
+    mannequinProfile,
+    showOnboarding,
+    setShowOnboarding,
   } = useWardrobe();
 
   // Active view: 'creator' | 'gallery'
@@ -99,6 +103,18 @@ export default function OutfitCreatorView() {
       setActiveSubTab('creator');
     }
   }, [editingOutfit]);
+
+  // Automatic onboarding trigger for first-time visitors entering Outfit Creator
+  useEffect(() => {
+    try {
+      const alreadyOnboarded = localStorage.getItem('musewear_mannequin_onboarded');
+      if (!alreadyOnboarded && !mannequinProfile?.isConfigured) {
+        setShowOnboarding(true);
+      }
+    } catch (e) {
+      // localStorage may fail in restricted sandboxes
+    }
+  }, [mannequinProfile?.isConfigured, setShowOnboarding]);
 
   // Reset creator canvas
   const handleClearCanvas = () => {
@@ -341,7 +357,7 @@ export default function OutfitCreatorView() {
                           : 'text-[#675F56] hover:text-[#403A34]'
                       }`}
                     >
-                      Visual Look
+                      Mannequin Look
                     </button>
                     <button
                       type="button"
@@ -355,6 +371,17 @@ export default function OutfitCreatorView() {
                       Slot Breakdown
                     </button>
                   </div>
+
+                  {/* Edit Muse Body Profile Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setShowOnboarding(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] hover:bg-[#E9DED2] text-[#403A34] border border-[#E9DED2] text-xs font-medium transition-colors cursor-pointer"
+                    title="Customize your personal mannequin body shape, height and measurements"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#82917E]" />
+                    <span>{mannequinProfile?.isConfigured ? 'Edit Muse' : 'My Muse'}</span>
+                  </button>
 
                   {selectedCount > 0 && (
                     <button
@@ -391,7 +418,7 @@ export default function OutfitCreatorView() {
                       bag: bagItem,
                       accessory: accessoryItem,
                     }}
-                    initialMode="flatlay"
+                    initialMode="mannequin"
                     interactive={true}
                     onPieceClick={(piece) => {
                       if (!piece) return;
@@ -403,7 +430,7 @@ export default function OutfitCreatorView() {
                       else if (piece.category === 'Bags') setActiveSlot('bag');
                       else if (piece.category === 'Accessories') setActiveSlot('accessory');
                     }}
-                    aspectRatio="aspect-4/5"
+                    aspectRatio="aspect-[4/5]"
                   />
 
                   {/* Quick Slot Selectors Grid */}
@@ -952,6 +979,12 @@ export default function OutfitCreatorView() {
           }
         }}
         onCancel={() => setDeleteConfirmOutfit(null)}
+      />
+
+      {/* Personalized Muse Onboarding & Settings Modal */}
+      <PersonalMuseOnboardingModal
+        isOpen={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
       />
     </div>
   );

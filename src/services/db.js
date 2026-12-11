@@ -705,3 +705,192 @@ function setLocalStorageSchedules(schedules) {
     console.error('LocalStorage schedules write failed:', e);
   }
 }
+
+/* ==========================================================
+ * User Profile & Mannequin Body Profile Settings (IndexedDB + LocalStorage fallback)
+ * ========================================================== */
+export const USER_PROFILE_KEY = 'musewear_user_profile';
+export const MANNEQUIN_PROFILE_KEY = 'musewear_mannequin_profile';
+export const MANNEQUIN_ONBOARDING_KEY = 'musewear_mannequin_onboarded';
+export const GARMENT_FIT_ADJUSTMENTS_KEY = 'musewear_garment_fit_adjustments';
+
+/**
+ * Retrieve user profile from storage
+ */
+export async function getUserProfileSetting() {
+  try {
+    const db = await openDB();
+    const result = await new Promise((resolve) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readonly');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.get(USER_PROFILE_KEY);
+      req.onsuccess = () => resolve(req.result?.value || null);
+      req.onerror = () => resolve(null);
+    });
+    db.close();
+    if (result) return result;
+  } catch (err) {
+    // Graceful fallback to localStorage
+  }
+
+  try {
+    const raw = localStorage.getItem(USER_PROFILE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persist user profile
+ */
+export async function saveUserProfileSetting(profile) {
+  try {
+    localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile));
+  } catch {}
+
+  try {
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.put({
+        key: USER_PROFILE_KEY,
+        value: profile,
+        updatedAt: new Date().toISOString(),
+      });
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+  } catch (err) {
+    console.warn('IDB user profile setting save warning:', err);
+  }
+
+  return profile;
+}
+
+/**
+ * Clear user profile (sign out)
+ */
+export async function resetUserProfileSetting() {
+  try {
+    localStorage.removeItem(USER_PROFILE_KEY);
+  } catch {}
+
+  try {
+    const db = await openDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.delete(USER_PROFILE_KEY);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+    });
+    db.close();
+  } catch {}
+
+  return null;
+}
+
+/**
+ * Retrieve garment fit adjustments from storage
+ */
+export async function getGarmentFitAdjustments() {
+  try {
+    const raw = localStorage.getItem(GARMENT_FIT_ADJUSTMENTS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Save garment fit adjustments
+ */
+export async function saveGarmentFitAdjustments(adjustments) {
+  try {
+    localStorage.setItem(GARMENT_FIT_ADJUSTMENTS_KEY, JSON.stringify(adjustments));
+  } catch {}
+  return adjustments;
+}
+
+/**
+ * Retrieve personalized mannequin profile from storage
+ */
+export async function getMannequinProfileSetting() {
+  try {
+    const db = await openDB();
+    const result = await new Promise((resolve) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readonly');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.get(MANNEQUIN_PROFILE_KEY);
+      req.onsuccess = () => resolve(req.result?.value || null);
+      req.onerror = () => resolve(null);
+    });
+    db.close();
+    if (result) return result;
+  } catch (err) {
+    // Graceful fallback to localStorage
+  }
+
+  try {
+    const raw = localStorage.getItem(MANNEQUIN_PROFILE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persist updated personalized mannequin profile
+ */
+export async function saveMannequinProfileSetting(profile) {
+  try {
+    localStorage.setItem(MANNEQUIN_PROFILE_KEY, JSON.stringify(profile));
+    localStorage.setItem(MANNEQUIN_ONBOARDING_KEY, 'true');
+  } catch {}
+
+  try {
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.put({
+        key: MANNEQUIN_PROFILE_KEY,
+        value: profile,
+        updatedAt: new Date().toISOString(),
+      });
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+  } catch (err) {
+    console.warn('IDB profile setting save warning:', err);
+  }
+
+  return profile;
+}
+
+/**
+ * Reset mannequin profile back to standard default
+ */
+export async function resetMannequinProfileSetting() {
+  try {
+    localStorage.removeItem(MANNEQUIN_PROFILE_KEY);
+  } catch {}
+
+  try {
+    const db = await openDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+      const store = tx.objectStore(STORE_SETTINGS);
+      const req = store.delete(MANNEQUIN_PROFILE_KEY);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+    });
+    db.close();
+  } catch {}
+
+  return null;
+}

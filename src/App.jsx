@@ -10,9 +10,21 @@ import AddEditClothingView from './components/clothing/AddEditClothingView';
 import OutfitCreatorView from './components/outfits/OutfitCreatorView';
 import OutfitCalendarView from './components/calendar/OutfitCalendarView';
 import WardrobeInsightsView from './components/insights/WardrobeInsightsView';
+import MyProfileView from './components/profile/MyProfileView';
+import WelcomeAuthView from './components/auth/WelcomeAuthView';
 
 function MainLayout() {
-  const { activeTab, toast } = useWardrobe();
+  const { activeTab, toast, userProfile, loading } = useWardrobe();
+
+  // If new user has not completed welcome or signed in, show WelcomeAuthView
+  if (!loading && !userProfile) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5] text-[#403A34]">
+        <WelcomeAuthView />
+        <Toast toast={toast} onClose={() => {}} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#403A34] flex flex-col">
@@ -31,6 +43,7 @@ function MainLayout() {
             {activeTab === 'outfits' && <OutfitCreatorView />}
             {activeTab === 'calendar' && <OutfitCalendarView />}
             {activeTab === 'insights' && <WardrobeInsightsView />}
+            {activeTab === 'profile' && <MyProfileView />}
             {(activeTab === 'add' || activeTab === 'edit') && (
               <AddEditClothingView />
             )}

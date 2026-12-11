@@ -16,12 +16,15 @@ import { useWardrobe } from '../../context/WardrobeContext';
 import { CLOTHING_CATEGORIES } from '../../services/sampleData';
 
 export default function DashboardView() {
-  const { stats, outfits, schedules, navigate, setSelectedCategory, setDetailItem, setEditingOutfit } = useWardrobe();
+  const { stats, outfits, schedules, navigate, setSelectedCategory, setDetailItem, setEditingOutfit, userProfile } = useWardrobe();
 
   const handleCategoryClick = (catName) => {
     setSelectedCategory(catName);
     navigate('wardrobe');
   };
+
+  const displayName = userProfile?.name || '';
+  const greetingTitle = displayName ? `Welcome back, ${displayName}` : 'Welcome to Musewear';
 
   return (
     <div className="space-y-10 animate-fade-in pb-16">
@@ -34,7 +37,15 @@ export default function DashboardView() {
           </div>
 
           <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#403A34] tracking-tight leading-tight">
-            Welcome to <span className="italic font-normal">Musewear</span>
+            {displayName ? (
+              <>
+                Welcome back, <span className="italic font-normal text-[#82917E]">{displayName}</span>
+              </>
+            ) : (
+              <>
+                Welcome to <span className="italic font-normal">Musewear</span>
+              </>
+            )}
           </h1>
 
           <p className="mt-3 text-base sm:text-lg text-[#675F56] font-light leading-relaxed">
@@ -64,6 +75,14 @@ export default function DashboardView() {
             >
               <Plus className="w-4 h-4 text-[#82917E]" />
               <span>Add Clothing</span>
+            </button>
+
+            <button
+              onClick={() => navigate('profile')}
+              className="px-4 py-3 rounded-full bg-white/60 hover:bg-white text-[#403A34] border border-[#E9DED2] text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+              title="View and edit your personal profile and mannequin"
+            >
+              <span>My Muse Profile</span>
             </button>
           </div>
         </div>

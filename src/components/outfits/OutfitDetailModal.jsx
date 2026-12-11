@@ -109,8 +109,8 @@ export default function OutfitDetailModal({
               <OutfitVisualLook
                 pieces={pieces}
                 outfit={outfit}
-                initialMode="flatlay"
-                aspectRatio="aspect-4/5"
+                initialMode="mannequin"
+                aspectRatio="aspect-[4/5]"
                 onPieceClick={(piece) => {
                   if (!piece.isMissing) {
                     onClose();

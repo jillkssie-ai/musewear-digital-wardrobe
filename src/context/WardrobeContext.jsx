@@ -13,7 +13,18 @@ import {
   setSchedule,
   deleteSchedule,
   restoreSampleItems,
+  getMannequinProfileSetting,
+  saveMannequinProfileSetting,
+  resetMannequinProfileSetting,
+  getUserProfileSetting,
+  saveUserProfileSetting,
+  resetUserProfileSetting,
+  getGarmentFitAdjustments,
+  saveGarmentFitAdjustments,
+  MANNEQUIN_ONBOARDING_KEY,
+  USER_PROFILE_KEY,
 } from '../services/db';
+import { DEFAULT_MANNEQUIN_PROFILE } from '../components/outfits/mannequinGeometry';
 
 const WardrobeContext = createContext(null);
 
@@ -23,8 +34,42 @@ export function WardrobeProvider({ children }) {
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // User Local Profile State (Name, email, guest status)
+  const [userProfile, setUserProfile] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('musewear_user_profile');
+        if (raw) return JSON.parse(raw);
+      } catch {}
+    }
+    return null;
+  });
+
+  // Personalized Mannequin Profile State
+  const [mannequinProfile, setMannequinProfile] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('musewear_mannequin_profile');
+        if (raw) return JSON.parse(raw);
+      } catch {}
+    }
+    return DEFAULT_MANNEQUIN_PROFILE;
+  });
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  // Manual Garment Fit Adjustments per item: { [itemId]: { scale: 1.0, offsetX: 0, offsetY: 0 } }
+  const [fitAdjustments, setFitAdjustments] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('musewear_garment_fit_adjustments');
+        if (raw) return JSON.parse(raw);
+      } catch {}
+    }
+    return {};
+  });
+
   // Active navigation tab
-  // 'dashboard' | 'wardrobe' | 'outfits' | 'calendar' | 'insights' | 'add' | 'edit'
+  // 'dashboard' | 'wardrobe' | 'outfits' | 'calendar' | 'insights' | 'add' | 'edit' | 'profile'
   const [activeTab, setActiveTab] = useState('dashboard');
 
   // Clothing item modals / editing
@@ -63,14 +108,33 @@ export function WardrobeProvider({ children }) {
     try {
       setLoading(true);
       await initializeDatabase();
-      const [loadedClothes, loadedOutfits, loadedSchedules] = await Promise.all([
+      const [
+        loadedClothes,
+        loadedOutfits,
+        loadedSchedules,
+        loadedProfile,
+        loadedUser,
+        loadedAdjustments,
+      ] = await Promise.all([
         getAllClothes(),
         getAllOutfits(),
         getAllSchedules(),
+        getMannequinProfileSetting(),
+        getUserProfileSetting(),
+        getGarmentFitAdjustments(),
       ]);
       setItems(loadedClothes);
       setOutfits(loadedOutfits);
       setSchedules(loadedSchedules);
+      if (loadedProfile) {
+        setMannequinProfile(loadedProfile);
+      }
+      if (loadedUser) {
+        setUserProfile(loadedUser);
+      }
+      if (loadedAdjustments) {
+        setFitAdjustments(loadedAdjustments);
+      }
     } catch (err) {
       console.error('Failed to load wardrobe data:', err);
       showToast('Could not load data from storage', 'error');
@@ -78,6 +142,77 @@ export function WardrobeProvider({ children }) {
       setLoading(false);
     }
   }, [showToast]);
+
+  const handleSaveUserProfile = useCallback(async (newProfile) => {
+    try {
+      const saved = await saveUserProfileSetting(newProfile);
+      setUserProfile(saved);
+      showToast(
+        newProfile.isGuest ? 'Welcome, Guest Muse' : `Welcome, ${newProfile.name}!`,
+        'success'
+      );
+      return saved;
+    } catch (err) {
+      console.error('Failed to save user profile:', err);
+      showToast('Could not save profile', 'error');
+    }
+  }, [showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await resetUserProfileSetting();
+      setUserProfile(null);
+      showToast('Signed out of profile', 'info');
+    } catch (err) {
+      console.error('Failed to sign out:', err);
+    }
+  }, [showToast]);
+
+  const handleUpdateMannequinProfile = useCallback(async (newProfile) => {
+    try {
+      const saved = await saveMannequinProfileSetting(newProfile);
+      setMannequinProfile(saved);
+      showToast('Personal muse mannequin updated', 'success');
+      return saved;
+    } catch (err) {
+      console.error('Failed to save mannequin profile:', err);
+      showToast('Failed to save mannequin profile', 'error');
+    }
+  }, [showToast]);
+
+  const handleResetMannequinProfile = useCallback(async () => {
+    try {
+      await resetMannequinProfileSetting();
+      setMannequinProfile(DEFAULT_MANNEQUIN_PROFILE);
+      showToast('Reset to standard fashion mannequin', 'success');
+    } catch (err) {
+      console.error('Failed to reset mannequin profile:', err);
+    }
+  }, [showToast]);
+
+  const handleUpdateFitAdjustment = useCallback((itemId, adjustments) => {
+    setFitAdjustments((prev) => {
+      const current = prev[itemId] || { scale: 1.0, offsetX: 0, offsetY: 0 };
+      const next = {
+        ...prev,
+        [itemId]: {
+          ...current,
+          ...adjustments,
+        },
+      };
+      saveGarmentFitAdjustments(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetFitAdjustment = useCallback((itemId) => {
+    setFitAdjustments((prev) => {
+      const next = { ...prev };
+      delete next[itemId];
+      saveGarmentFitAdjustments(next);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -611,6 +746,25 @@ export function WardrobeProvider({ children }) {
     // Calendar CRUD
     scheduleOutfit: handleScheduleOutfit,
     removeSchedule: handleRemoveSchedule,
+
+    // User Profile
+    userProfile,
+    setUserProfile,
+    saveUserProfile: handleSaveUserProfile,
+    signOut: handleSignOut,
+
+    // Personalized Mannequin Profile
+    mannequinProfile,
+    setMannequinProfile,
+    updateMannequinProfile: handleUpdateMannequinProfile,
+    resetMannequinProfile: handleResetMannequinProfile,
+    showOnboarding,
+    setShowOnboarding,
+
+    // Garment Fit Adjustments
+    fitAdjustments,
+    updateFitAdjustment: handleUpdateFitAdjustment,
+    resetFitAdjustment: handleResetFitAdjustment,
 
     // System
     restoreSamples: handleRestoreSamples,
